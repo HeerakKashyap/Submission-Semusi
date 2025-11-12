@@ -1,0 +1,72 @@
+Airbyte Pipeline: Salesforce + MySQL to Snowflake with Incremental Loads
+
+Pipeline Architecture:
+
+1. Source Configuration
+   - Salesforce Source:
+     * Configure OAuth or API credentials
+     * Select objects to sync (Accounts, Contacts, Opportunities, etc.)
+     * Set up incremental sync mode for each stream
+     * Configure cursor fields (e.g., LastModifiedDate for most objects)
+   
+   - MySQL Source:
+     * Configure database connection (host, port, database, credentials)
+     * Select tables to sync
+     * Set up incremental sync using primary keys or timestamp columns
+     * Configure replication method (CDC if available, or incremental)
+
+2. Destination Configuration
+   - Snowflake Destination:
+     * Configure warehouse, database, schema
+     * Set up authentication (username/password or OAuth)
+     * Configure loading method (internal staging or S3 staging)
+     * Set table naming conventions
+
+3. Connection Setup
+   - Create separate connections for Salesforce and MySQL sources
+   - Configure sync frequency (daily, hourly, or custom schedule)
+   - Set up incremental append or deduplicated history sync mode
+   - Configure stream selection and field selection
+
+4. Incremental Load Strategy
+   - For Salesforce:
+     * Use LastModifiedDate as cursor field for most objects
+     * Set initial state to start from specific date or full sync
+     * Configure sync interval based on data update frequency
+   
+   - For MySQL:
+     * Use primary key or timestamp column for incremental sync
+     * Enable CDC if MySQL binlog is available for real-time changes
+     * Otherwise use incremental append with timestamp filtering
+
+5. Data Transformation (if needed)
+   - Use Airbyte's basic normalization or custom dbt transformations
+   - Handle data type conversions
+   - Manage schema evolution
+   - Apply business logic transformations
+
+6. Monitoring and Error Handling
+   - Set up alerts for failed syncs
+   - Monitor sync duration and data volume
+   - Track sync status in Airbyte UI
+   - Implement retry logic for transient failures
+
+7. Best Practices
+   - Start with full sync, then switch to incremental
+   - Test incremental sync on small dataset first
+   - Monitor cursor field values to ensure proper incremental behavior
+   - Use appropriate sync frequency based on business needs
+   - Implement data validation checks in Snowflake
+   - Set up proper access controls in Snowflake
+
+Example Configuration Flow:
+1. Create Salesforce source connector with OAuth
+2. Select streams (Accounts, Contacts, Opportunities)
+3. Configure incremental sync with LastModifiedDate cursor
+4. Create MySQL source connector
+5. Select tables and configure incremental sync with updated_at column
+6. Create Snowflake destination with staging area
+7. Create connections linking sources to destination
+8. Schedule daily incremental syncs
+9. Monitor and validate data in Snowflake
+

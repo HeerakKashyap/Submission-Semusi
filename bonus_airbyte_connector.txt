@@ -1,0 +1,174 @@
+Airbyte Connector Setup: API Data to Postgres
+
+This document describes the setup process for creating an Airbyte connector to fetch data from an external API and load it into a Postgres database.
+
+1. Prerequisites
+   - Airbyte instance running (local or cloud)
+   - Postgres database accessible
+   - API credentials and endpoint information
+   - Python 3.7+ 
+
+2. Option A: Using Existing Airbyte Source Connector
+   
+   If API has existing connector:
+   - Navigate to Airbyte UI
+   - Go to Sources > Add Source
+   - Select appropriate API connector (REST API, HTTP API, etc.)
+   - Configure connection:
+     * API endpoint URL
+     * Authentication (API key, OAuth, Basic Auth)
+     * Headers if required
+     * Rate limiting settings
+   - Test connection
+   - Save source configuration
+
+3. Option B: Custom Connector Development
+   
+   Steps to create custom connector:
+   
+   a. Set up development environment:
+      - Install Airbyte CDK: pip install airbyte-cdk
+      - Create new connector project structure
+      - Set up Python virtual environment
+   
+   b. Implement source connector:
+      - Create source class extending AirbyteSource
+      - Implement check() method for connection validation
+      - Implement streams() method to define data streams
+      - Implement read() method for data extraction
+      - Handle pagination if API supports it
+      - Implement incremental sync if supported
+   
+   c. Configure connector:
+      - Define spec.json for connector configuration
+      - Set up authentication schema
+      - Define stream schemas
+      - Configure sync modes (full refresh, incremental)
+   
+   d. Test connector:
+      - Unit tests for connector logic
+      - Integration tests with API
+      - Validate data format and schema
+
+4. Destination Configuration (Postgres)
+   
+   - Navigate to Airbyte UI > Destinations
+   - Add Postgres destination
+   - Configure connection:
+     * Host and port
+     * Database name
+     * Username and password
+     * Schema name
+     * SSL mode if required
+   - Test connection
+   - Save destination configuration
+
+5. Connection Setup
+   
+   - Create new connection in Airbyte UI
+   - Select API source connector
+   - Select Postgres destination
+   - Configure sync settings:
+     * Sync frequency (manual, scheduled)
+     * Stream selection
+     * Namespace and table prefix
+     * Sync mode (full refresh or incremental)
+   - Set up transformation if needed (basic normalization)
+   - Save and activate connection
+
+6. Example Configuration JSON
+   
+   Source Configuration (API):
+   {
+     "source_type": "api",
+     "source_name": "custom_api_source",
+     "configuration": {
+       "url": "https://api.example.com/v1/data",
+       "api_key": "your_api_key_here",
+       "headers": {
+         "Content-Type": "application/json"
+       },
+       "pagination": {
+         "type": "offset",
+         "page_size": 100
+       },
+       "incremental": {
+         "enabled": true,
+         "cursor_field": "updated_at"
+       }
+     }
+   }
+   
+   Destination Configuration (Postgres):
+   {
+     "destination_type": "postgres",
+     "destination_name": "postgres_warehouse",
+     "configuration": {
+       "host": "localhost",
+       "port": 5432,
+       "database": "analytics_db",
+       "username": "airbyte_user",
+       "password": "secure_password",
+       "schema": "public",
+       "ssl": false
+     }
+   }
+   
+   Connection Configuration:
+   {
+     "connection_name": "api_to_postgres",
+     "source_id": "source_id_here",
+     "destination_id": "destination_id_here",
+     "schedule": {
+       "units": 1,
+       "timeUnit": "hours"
+     },
+     "sync_mode": "incremental",
+     "streams": [
+       {
+         "name": "users",
+         "sync_mode": "incremental",
+         "cursor_field": ["updated_at"]
+       },
+       {
+         "name": "orders",
+         "sync_mode": "incremental",
+         "cursor_field": ["updated_at"]
+       }
+     ]
+   }
+
+7. Local Deployment Steps
+   
+   a. Install Airbyte:
+      - Clone Airbyte repository
+      - Run: ./run-ab-platform.sh (Linux/Mac) or use Docker
+      - Access UI at http://localhost:8000
+   
+   b. Add custom connector:
+      - Place connector code in airbyte/airbyte-integrations/connectors/
+      - Build connector: ./gradlew :airbyte-integrations:connectors:source-custom-api:build
+      - Connector will appear in Airbyte UI
+   
+   c. Configure and test:
+      - Follow steps 2-5 above
+      - Run test sync
+      - Verify data in Postgres
+
+8. Monitoring and Maintenance
+   - Monitor sync status in Airbyte UI
+   - Check logs for errors
+   - Verify data in Postgres regularly
+   - Update connector for API changes
+   - Handle API rate limits appropriately
+   - Set up alerts for failed syncs
+
+9. Best Practices
+   - Use incremental syncs when possible
+   - Implement proper error handling
+   - Handle API rate limits gracefully
+   - Use appropriate batch sizes
+   - Implement data validation
+   - Document connector configuration
+   - Version control connector code
+

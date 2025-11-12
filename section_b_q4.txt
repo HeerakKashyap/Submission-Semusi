@@ -1,0 +1,56 @@
+Optimization Strategies for Processing 500M+ Rows in PySpark
+
+1. Memory Management
+   - Use appropriate partition sizes (aim for 128-256 MB per partition)
+   - Enable dynamic allocation: spark.dynamicAllocation.enabled=true
+   - Set executor memory: spark.executor.memory=8g or higher
+   - Configure driver memory: spark.driver.memory=4g
+   - Use off-heap memory for caching: spark.memory.offHeap.enabled=true
+
+2. Shuffle Optimization
+   - Increase shuffle partitions: spark.sql.shuffle.partitions=200-400 (adjust based on data size)
+   - Use broadcast joins for small tables (< 2GB): spark.sql.autoBroadcastJoinThreshold=2g
+   - Enable adaptive query execution: spark.sql.adaptive.enabled=true
+   - Use AQE coalescing: spark.sql.adaptive.coalescePartitions.enabled=true
+   - Configure shuffle service: spark.shuffle.service.enabled=true
+
+3. Resource Configuration
+   - Increase executor cores: spark.executor.cores=4-8
+   - Set executor instances based on cluster size
+   - Configure network timeout: spark.network.timeout=600s
+   - Enable speculation: spark.speculation=true (for straggler tasks)
+
+4. Data Processing Strategies
+   - Use columnar formats (Parquet/Delta) instead of CSV/JSON
+   - Implement partitioning by date or key columns
+   - Use bucketing for frequently joined columns
+   - Filter data early in the pipeline before joins
+   - Use select() to project only required columns
+   - Cache intermediate results only if reused multiple times
+
+5. Join Optimization
+   - Prefer broadcast joins for dimension tables
+   - Use sort-merge joins for large tables
+   - Ensure join keys are properly partitioned
+   - Consider salting for skewed data
+
+6. Writing Optimization
+   - Use coalesce() or repartition() before writing
+   - Write in parallel with appropriate partition count
+   - Use dynamic partition overwrite mode
+   - Consider using Delta Lake for ACID transactions
+
+7. Monitoring and Tuning
+   - Monitor Spark UI for bottlenecks
+   - Check for data skew using Spark UI
+   - Use explain() to analyze query plans
+   - Profile with Spark profiler for memory issues
+   - Adjust configurations based on actual workload
+
+8. Additional Considerations
+   - Use checkpointing for long-running transformations
+   - Implement incremental processing where possible
+   - Consider using Spark Structured Streaming for real-time needs
+   - Use appropriate serialization: kryo serializer
+   - Enable compression: spark.sql.parquet.compression.codec=snappy
+
